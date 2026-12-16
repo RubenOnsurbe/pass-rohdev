@@ -1,0 +1,118 @@
+---
+// Ajustes rápidos, «Borrar todo» y la ocultación automática por inactividad.
+const passwordPresets = [
+	{ key: 'balanced', label: 'Equilibrada', hint: '20 caracteres' },
+	{ key: 'maximum', label: 'Máxima', hint: '32 caracteres' },
+	{ key: 'wifi', label: 'Wifi (WPA)', hint: 'sin ambiguos' },
+];
+const otherPresets = [
+	{ key: 'dictate', label: 'Fácil de dictar', hint: 'frase de 4 palabras' },
+	{ key: 'pin', label: 'PIN', hint: '6 dígitos' },
+];
+---
+
+<div class="mt-10">
+	<p id="presets-label" class="field-label">Ajustes rápidos</p>
+	<div role="group" aria-labelledby="presets-label" class="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
+		{
+			passwordPresets.map((p) => (
+				<button type="button" data-preset={p.key} aria-pressed="false" class="segment flex flex-col items-center gap-0.5">
+					<span>{p.label}</span>
+					<span class="font-mono text-xs text-white/60">{p.hint}</span>
+				</button>
+			))
+		}
+		{
+			otherPresets.map((p) => (
+				<button type="button" data-jump={p.key} class="segment flex flex-col items-center gap-0.5">
+					<span>{p.label}</span>
+					<span class="font-mono text-xs text-white/60">{p.hint}</span>
+				</button>
+			))
+		}
+	</div>
+	<p id="wifi-link" class="mt-3 text-sm text-white/80" hidden>
+		Contraseña lista para tu router.
+		<a href="https://wifi.rohdev.es" target="_blank" rel="noopener noreferrer" class="font-medium text-cyan-400 hover:underline">
+			Crea el QR de tu wifi
+		</a>
+		y escribe la contraseña allí: no la pasamos por ningún enlace.
+	</p>
+
+	<div class="mt-6 flex flex-wrap items-center gap-x-4 gap-y-2">
+		<button type="button" id="clear-all" class="action-secondary">Borrar todo</button>
+		<p class="text-sm text-white/60">
+			Las contraseñas se ocultan solas tras 5 minutos sin actividad o al cambiar de pestaña.
+		</p>
+		<p id="clear-all-status" class="sr-only" aria-live="polite"></p>
+	</div>
+</div>
+
+<script>
+	import { PRESETS } from '../lib/password';
+	import { MANUAL_EVENT, PRESET_EVENT } from '../scripts/password-state';
+	import { clearAll, hideAll } from '../scripts/registry';
+
+	const INACTIVITY_MS = 5 * 60 * 1000;
+
+	type PresetKey = keyof typeof PRESETS;
+
+	function init(): void {
+		const presetButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-preset]'));
+		const jumpButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-jump]'));
+		const wifiLink = document.getElementById('wifi-link');
+		const clearButton = document.getElementById('clear-all');
+		const clearStatus = document.getElementById('clear-all-status');
+		if (!wifiLink || !clearButton || !clearStatus) return;
+
+		const unpress = () => {
+			presetButtons.forEach((b) => b.setAttribute('aria-pressed', 'false'));
+			wifiLink.hidden = true;
+		};
+
+		presetButtons.forEach((button) =>
+			button.addEventListener('click', () => {
+				const key = button.dataset.preset as PresetKey | undefined;
+				if (!key || !(key in PRESETS)) return;
+				document.dispatchEvent(new CustomEvent(PRESET_EVENT, { detail: { ...PRESETS[key] } }));
+				presetButtons.forEach((b) => b.setAttribute('aria-pressed', String(b === button)));
+				wifiLink.hidden = key !== 'wifi';
+			}),
+		);
+		document.addEventListener(MANUAL_EVENT, unpress);
+
+		const smooth = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+		jumpButtons.forEach((button) =>
+			button.addEventListener('click', () => {
+				const pin = button.dataset.jump === 'pin';
+				document.dispatchEvent(new CustomEvent(pin ? 'pass:pin-digits' : 'pass:passphrase-words', { detail: pin ? 6 : 4 }));
+				const target = document.getElementById(pin ? 'pin' : 'frase');
+				target?.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto', block: 'start' });
+				// Lleva el foco al resultado, para quien navega con teclado o lector de pantalla.
+				document.getElementById(pin ? 'pin-output' : 'pp-output')?.focus({ preventScroll: true });
+			}),
+		);
+
+		clearButton.addEventListener('click', () => {
+			clearAll();
+			unpress();
+			clearStatus.textContent = '';
+			clearStatus.textContent = 'Todo borrado';
+		});
+
+		// Ocultación automática: al pasar la pestaña a segundo plano y tras un rato sin actividad.
+		document.addEventListener('visibilitychange', () => {
+			if (document.visibilityState === 'hidden') hideAll();
+		});
+		let timer = window.setTimeout(hideAll, INACTIVITY_MS);
+		const activity = () => {
+			window.clearTimeout(timer);
+			timer = window.setTimeout(hideAll, INACTIVITY_MS);
+		};
+		for (const type of ['pointerdown', 'keydown', 'scroll', 'input']) {
+			document.addEventListener(type, activity, { passive: true, capture: true });
+		}
+	}
+
+	init();
+</script>

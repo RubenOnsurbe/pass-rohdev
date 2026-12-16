@@ -12,6 +12,11 @@ export const UPPER = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 export const LOWER = 'abcdefghijklmnopqrstuvwxyz';
 export const DIGITS = '0123456789';
 export const DEFAULT_SYMBOLS = '!@#$%^&*()-_=+[]{};:,.<>?/~';
+/**
+ * Símbolos para contraseñas de wifi: sin los que hay que escapar en el código QR
+ * (\ ; , : ") ni los que suelen dar guerra al teclearlos en un router o una tele (' ` espacio).
+ */
+export const WIFI_SYMBOLS = '!#%+-=?@_';
 /** Caracteres que se confunden entre sí al leerlos. */
 export const AMBIGUOUS = 'Il1O0o';
 
@@ -28,6 +33,13 @@ export interface PasswordOptions {
 	/** Al menos un carácter de cada conjunto activo. */
 	ensureEach: boolean;
 }
+
+/** Ajustes rápidos de contraseña. */
+export const PRESETS = {
+	balanced: { length: 20, upper: true, lower: true, digits: true, symbols: true, excludeAmbiguous: false, customSymbols: '', ensureEach: true },
+	maximum: { length: 32, upper: true, lower: true, digits: true, symbols: true, excludeAmbiguous: false, customSymbols: '', ensureEach: true },
+	wifi: { length: 20, upper: true, lower: true, digits: true, symbols: true, excludeAmbiguous: true, customSymbols: WIFI_SYMBOLS, ensureEach: true },
+} satisfies Record<string, PasswordOptions>;
 
 export const DEFAULT_OPTIONS: PasswordOptions = {
 	length: DEFAULT_LENGTH,

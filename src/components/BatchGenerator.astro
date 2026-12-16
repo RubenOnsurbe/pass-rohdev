@@ -1,0 +1,182 @@
+---
+// Generación en lote con las opciones actuales del generador de contraseñas.
+import RangeField from './RangeField.astro';
+
+const MIN_COUNT = 1;
+const MAX_COUNT = 50;
+const DEFAULT_COUNT = 10;
+---
+
+<div class="mt-10 grid gap-12 md:grid-cols-2 md:items-start">
+	<form id="batch-form" class="space-y-6" novalidate autocomplete="off">
+		<RangeField id="batch-count" label="Cuántas" unit="contraseñas" min={MIN_COUNT} max={MAX_COUNT} value={DEFAULT_COUNT} />
+		<p class="text-sm text-white/80">
+			Usa las mismas opciones que el <a href="#generador" class="font-medium text-cyan-400 hover:underline">generador</a>:
+			<span id="batch-options" class="font-mono text-white/60">20 caracteres, todos los tipos</span>.
+		</p>
+		<button type="button" id="batch-generate" class="action px-6 py-2.5 text-base">Generar lote</button>
+	</form>
+
+	<section aria-labelledby="batch-result-title" class="rounded-2xl border border-white/10 bg-white/5 p-6">
+		<h3 id="batch-result-title" class="sr-only">Contraseñas del lote</h3>
+		<p id="batch-signal" class="signal">$ BATCH · ESPERANDO</p>
+		<ol
+			id="batch-list"
+			tabindex="0"
+			aria-label="Contraseñas del lote"
+			class="mt-4 max-h-80 min-h-[4rem] space-y-1 overflow-y-auto break-all font-mono text-sm leading-relaxed text-white/90"
+		>
+		</ol>
+		<p id="batch-empty" class="mt-4 text-sm text-white/60">Elige cuántas y pulsa «Generar lote».</p>
+
+		<div class="mt-6 flex flex-wrap gap-3">
+			<button type="button" id="batch-copy" class="action" disabled>Copiar todas</button>
+			<button type="button" id="batch-download" class="action-secondary" disabled>Descargar .txt</button>
+			<button type="button" id="batch-toggle" aria-pressed="true" aria-controls="batch-list" class="action-secondary" disabled>
+				Ocultar
+			</button>
+		</div>
+		<p class="mt-3 text-sm text-white/80">Guarda este archivo en un sitio seguro y bórralo cuando ya no lo necesites.</p>
+		<p id="batch-status" class="mt-2 min-h-[1.25rem] text-sm text-green-400" aria-live="polite"></p>
+	</section>
+</div>
+
+<script>
+	import { MAX_LENGTH, MIN_LENGTH, charset, generatePassword } from '../lib/password';
+	import { randomEntropy } from '../lib/entropy';
+	import { hasSecureRandom } from '../lib/random';
+	import { bindRange } from '../scripts/range';
+	import { getPasswordOptions } from '../scripts/password-state';
+	import { register } from '../scripts/registry';
+	import { NO_SECURE_RANDOM } from '../scripts/result-panel';
+
+	const MIN_COUNT = 1;
+	const MAX_COUNT = 50;
+
+	function init(): void {
+		const form = document.getElementById('batch-form') as HTMLFormElement | null;
+		const optionsEl = document.getElementById('batch-options');
+		const generateButton = document.getElementById('batch-generate') as HTMLButtonElement | null;
+		const signal = document.getElementById('batch-signal');
+		const list = document.getElementById('batch-list');
+		const emptyEl = document.getElementById('batch-empty');
+		const copyButton = document.getElementById('batch-copy') as HTMLButtonElement | null;
+		const downloadButton = document.getElementById('batch-download') as HTMLButtonElement | null;
+		const toggleButton = document.getElementById('batch-toggle') as HTMLButtonElement | null;
+		const status = document.getElementById('batch-status');
+		if (!form || !optionsEl || !generateButton || !signal || !list || !emptyEl || !copyButton || !downloadButton || !toggleButton || !status) {
+			return;
+		}
+
+		form.addEventListener('submit', (event) => event.preventDefault());
+
+		if (!hasSecureRandom()) {
+			generateButton.disabled = true;
+			emptyEl.textContent = NO_SECURE_RANDOM;
+			emptyEl.classList.add('text-accent');
+			return;
+		}
+
+		let count = 10;
+		let passwords: string[] = [];
+		let visible = true;
+
+		bindRange('batch-count', MIN_COUNT, MAX_COUNT, count, (value) => {
+			count = value;
+		});
+
+		const describeOptions = () => {
+			const o = getPasswordOptions();
+			const kinds = [o.upper && 'mayúsculas', o.lower && 'minúsculas', o.digits && 'números', o.symbols && 'símbolos'].filter(Boolean);
+			optionsEl.textContent = `${o.length} caracteres, ${kinds.join(', ')}${o.excludeAmbiguous ? ', sin ambiguos' : ''}`;
+		};
+		// Las opciones pueden cambiar en el generador en cualquier momento.
+		document.addEventListener('input', describeOptions);
+		document.addEventListener('click', describeOptions);
+		describeOptions();
+
+		const setStatus = (text: string, ok = true) => {
+			status.classList.toggle('text-green-400', ok);
+			status.classList.toggle('text-accent', !ok);
+			status.textContent = text;
+		};
+
+		const paint = () => {
+			list.replaceChildren(
+				...passwords.map((p) => {
+					const li = document.createElement('li');
+					li.textContent = visible ? p : '•'.repeat(p.length);
+					return li;
+				}),
+			);
+			list.setAttribute('aria-label', visible ? 'Contraseñas del lote' : 'Contraseñas del lote (ocultas)');
+			emptyEl.hidden = passwords.length > 0;
+			const has = passwords.length > 0;
+			copyButton.disabled = !has;
+			downloadButton.disabled = !has;
+			toggleButton.disabled = !has;
+			toggleButton.textContent = visible ? 'Ocultar' : 'Mostrar';
+			toggleButton.setAttribute('aria-pressed', String(visible));
+		};
+
+		generateButton.addEventListener('click', () => {
+			const options = getPasswordOptions();
+			try {
+				if (options.length < MIN_LENGTH || options.length > MAX_LENGTH) throw new RangeError();
+				passwords = Array.from({ length: count }, () => generatePassword(options));
+				const bits = Math.round(randomEntropy(options.length, charset(options).length));
+				signal.textContent = `$ BATCH · ${count} × ${options.length} CARACTERES · ${bits} BITS CADA UNA`;
+				setStatus(`${count === 1 ? 'Generada 1 contraseña' : `Generadas ${count} contraseñas`}.`);
+			} catch {
+				passwords = [];
+				signal.textContent = '$ BATCH · ERROR';
+				setStatus('No se pudo generar el lote. Revisa las opciones del generador.', false);
+			}
+			paint();
+		});
+
+		copyButton.addEventListener('click', async () => {
+			try {
+				await navigator.clipboard.writeText(passwords.join('\n'));
+				setStatus('Copiadas. Pégalas en tu gestor de contraseñas.');
+			} catch {
+				setStatus('No se pudieron copiar. Descarga el archivo.', false);
+			}
+		});
+
+		downloadButton.addEventListener('click', () => {
+			// El archivo se crea en el navegador (Blob): no pasa por ningún servidor.
+			const blob = new Blob([passwords.join('\n') + '\n'], { type: 'text/plain;charset=utf-8' });
+			const url = URL.createObjectURL(blob);
+			const a = document.createElement('a');
+			a.href = url;
+			a.download = 'contrasenas.txt';
+			document.body.append(a);
+			a.click();
+			a.remove();
+			window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+			setStatus('Archivo descargado. Guárdalo en un sitio seguro y bórralo cuando ya no lo necesites.');
+		});
+
+		toggleButton.addEventListener('click', () => {
+			visible = !visible;
+			paint();
+		});
+
+		register({
+			hide: () => {
+				visible = false;
+				paint();
+			},
+			clear: () => {
+				passwords = [];
+				visible = true;
+				signal.textContent = '$ BATCH · BORRADO';
+				status.textContent = '';
+				paint();
+			},
+		});
+	}
+
+	init();
+</script>

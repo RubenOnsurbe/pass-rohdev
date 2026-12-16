@@ -4,6 +4,8 @@ import PasswordGenerator from '../components/PasswordGenerator.astro';
 import PassphraseGenerator from '../components/PassphraseGenerator.astro';
 import PinGenerator from '../components/PinGenerator.astro';
 import StrengthChecker from '../components/StrengthChecker.astro';
+import BatchGenerator from '../components/BatchGenerator.astro';
+import QuickPresets from '../components/QuickPresets.astro';
 
 const sectionClass = 'mx-auto w-full max-w-[1120px] scroll-mt-24 px-4 py-16 md:px-6 md:py-24';
 const eyebrowClass = 'font-mono text-sm uppercase tracking-[0.08em] text-cyan-500';
@@ -26,6 +28,7 @@ const h2Class = 'mt-4 text-3xl font-bold md:text-4xl';
 			Todo ocurre en tu navegador. Las contraseñas no salen de tu equipo ni se guardan.
 		</p>
 
+		<QuickPresets />
 		<PasswordGenerator />
 	</section>
 
@@ -52,5 +55,14 @@ const h2Class = 'mt-4 text-3xl font-bold md:text-4xl';
 			Escribe una contraseña y mira cuánto aguantaría, con sugerencias para mejorarla.
 		</p>
 		<StrengthChecker />
+	</section>
+
+	<section id="lote" aria-labelledby="lote-heading" class={sectionClass}>
+		<p class={eyebrowClass}>$ pass --batch</p>
+		<h2 id="lote-heading" class={h2Class}>Generación en lote</h2>
+		<p class="mt-4 max-w-prose text-white/80">
+			Hasta 50 contraseñas de golpe, por ejemplo para dar de alta a varios usuarios.
+		</p>
+		<BatchGenerator />
 	</section>
 </Layout>

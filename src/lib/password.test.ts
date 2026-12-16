@@ -5,6 +5,7 @@ import {
 	DEFAULT_SYMBOLS,
 	DIGITS,
 	LOWER,
+	PRESETS,
 	UPPER,
 	activeSets,
 	charset,
@@ -103,5 +104,20 @@ describe('conjuntos', () => {
 		let chi2 = 0;
 		for (const c of set) chi2 += ((counts.get(c) ?? 0) - expected) ** 2 / expected;
 		expect(chi2).toBeLessThan(111);
+	});
+});
+
+describe('ajustes rápidos', () => {
+	it('Equilibrada y Máxima: 20 y 32 caracteres con todos los conjuntos', () => {
+		expect(generatePassword(PRESETS.balanced)).toHaveLength(20);
+		expect(generatePassword(PRESETS.maximum)).toHaveLength(32);
+	});
+
+	it('Wifi: 20 caracteres, sin ambiguos ni símbolos problemáticos', () => {
+		for (let i = 0; i < 2000; i += 1) {
+			const password = generatePassword(PRESETS.wifi);
+			expect(password).toHaveLength(20);
+			expect(password).not.toMatch(/[Il1O0o\\;,:"'` ]/);
+		}
 	});
 });
