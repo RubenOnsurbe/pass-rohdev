@@ -1,0 +1,82 @@
+---
+// Medidor de fortaleza. Solo marcado: lo actualiza updateMeter() de src/scripts/strength-meter.ts.
+// La barra usa el degradado horizontal de marca; DÉBIL y ACEPTABLE usan rojo y ámbar de aviso,
+// y el verde de estado se reserva para «MUY FUERTE».
+import { GUESSES_PER_SECOND } from '../lib/entropy';
+
+interface Props {
+	/** Prefijo único: el script busca [data-meter="id"]. */
+	id: string;
+}
+
+const { id } = Astro.props;
+// ARIA 1.2 tiene el rol meter, pero los tipos de Astro aún no lo incluyen.
+const meterRole = { role: 'meter' } as Record<string, string>;
+const guesses = new Intl.NumberFormat('es-ES').format(GUESSES_PER_SECOND / 1e6);
+---
+
+<div data-meter={id} class="mt-6 border-t border-white/10 pt-5">
+	<div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+		<p class="signal" data-meter-bits>ENTROPÍA · — BITS</p>
+		<p class="font-mono text-xs font-medium uppercase tracking-[0.08em] text-white/60" data-meter-level>—</p>
+	</div>
+	<div
+		class="meter-track mt-3"
+		{...meterRole}
+		aria-label="Fortaleza"
+		aria-valuemin="0"
+		aria-valuemax="128"
+		aria-valuenow="0"
+		aria-valuetext="Sin contraseña"
+		data-meter-bar
+	>
+		<div class="meter-fill" data-meter-fill></div>
+	</div>
+	<p class="mt-4 text-sm text-white/80">
+		Tiempo estimado para romperla: <span class="font-medium text-white" data-meter-time>—</span>
+	</p>
+	<p class="mt-1 text-xs text-white/60">
+		Por fuerza bruta offline, suponiendo {guesses} millones de intentos por segundo (un equipo con varias tarjetas gráficas).
+	</p>
+</div>
+
+<style is:global>
+	.meter-track {
+		position: relative;
+		height: 0.5rem;
+		overflow: hidden;
+		border-radius: 9999px;
+		background: rgb(255 255 255 / 0.1);
+	}
+	.meter-fill {
+		position: absolute;
+		inset: 0;
+		border-radius: 9999px;
+		background: linear-gradient(90deg, #0ea5e9 0%, #8b5cf6 50%, #ec4899 100%);
+		clip-path: inset(0 100% 0 0 round 9999px);
+		transition: clip-path 0.3s ease, background-color 0.3s ease;
+	}
+	.meter-fill.is-weak {
+		background: #f87171;
+	}
+	.meter-fill.is-fair {
+		background: #fbbf24;
+	}
+	[data-meter-level].is-weak {
+		color: #f87171;
+	}
+	[data-meter-level].is-fair {
+		color: #fbbf24;
+	}
+	[data-meter-level].is-strong {
+		color: #ffffff;
+	}
+	[data-meter-level].is-max {
+		color: #4ade80;
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.meter-fill {
+			transition: none;
+		}
+	}
+</style>
