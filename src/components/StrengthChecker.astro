@@ -1,0 +1,152 @@
+---
+// «Comprobar una contraseña»: estimación con zxcvbn, que se carga al enfocar el campo.
+// No se consulta ningún servicio externo (tampoco Have I Been Pwned).
+import StrengthMeter from './StrengthMeter.astro';
+
+const MAX_CHECK_LENGTH = 256;
+---
+
+<div class="mt-10 grid gap-12 md:grid-cols-2 md:items-start">
+	<form id="chk-form" class="space-y-4" novalidate autocomplete="off">
+		<p class="rounded-lg border border-amber-400/40 bg-amber-400/10 px-4 py-3 text-sm text-white/80" id="chk-warning">
+			Esta comprobación ocurre en tu navegador. Aun así, no escribas aquí contraseñas que estés usando.
+		</p>
+		<div>
+			<label for="chk-input" class="field-label">Contraseña que quieres comprobar</label>
+			<div class="relative mt-2">
+				<input
+					id="chk-input"
+					type="password"
+					maxlength={MAX_CHECK_LENGTH}
+					autocomplete="off"
+					autocapitalize="off"
+					autocorrect="off"
+					spellcheck="false"
+					aria-describedby="chk-warning chk-status"
+					class="field pr-24 font-mono"
+				/>
+				<button
+					type="button"
+					id="chk-toggle"
+					aria-controls="chk-input"
+					aria-pressed="false"
+					class="absolute right-2 top-1/2 -translate-y-1/2 rounded-md px-3 py-1.5 text-sm font-medium text-white/80 hover:text-cyan-400"
+				>
+					Mostrar
+				</button>
+			</div>
+			<p id="chk-status" class="mt-1 min-h-[1.25rem] text-sm text-white/60" aria-live="polite"></p>
+		</div>
+	</form>
+
+	<section aria-labelledby="chk-result-title" class="rounded-2xl border border-white/10 bg-white/5 p-6">
+		<h3 id="chk-result-title" class="sr-only">Resultado de la comprobación</h3>
+		<p id="chk-signal" class="signal">$ CHECK · ESPERANDO</p>
+		<p id="chk-feedback-warning" class="mt-4 font-medium text-white" aria-live="polite">
+			Escribe una contraseña para ver cuánto aguantaría.
+		</p>
+		<ul id="chk-suggestions" class="mt-3 list-disc space-y-1 pl-5 text-sm text-white/80"></ul>
+		<StrengthMeter id="chk" label="ESTIMACIÓN" />
+		<p class="mt-3 text-xs text-white/60">
+			La estimación es de zxcvbn: busca palabras, nombres, fechas, teclados y contraseñas habituales, no solo cuenta caracteres.
+		</p>
+	</section>
+</div>
+
+<script>
+	import { updateMeter } from '../scripts/strength-meter';
+	import { register } from '../scripts/registry';
+	import type { CheckResult } from '../scripts/checker-engine';
+
+	type Check = (password: string) => CheckResult;
+
+	function init(): void {
+		const form = document.getElementById('chk-form') as HTMLFormElement | null;
+		const input = document.getElementById('chk-input') as HTMLInputElement | null;
+		const toggle = document.getElementById('chk-toggle') as HTMLButtonElement | null;
+		const status = document.getElementById('chk-status');
+		const signal = document.getElementById('chk-signal');
+		const warningEl = document.getElementById('chk-feedback-warning');
+		const suggestionsEl = document.getElementById('chk-suggestions');
+		if (!form || !input || !toggle || !status || !signal || !warningEl || !suggestionsEl) return;
+
+		form.addEventListener('submit', (event) => event.preventDefault());
+
+		let engine: Promise<Check> | null = null;
+		let timer: number | undefined;
+
+		// Importación dinámica: los diccionarios solo se descargan la primera vez.
+		const loadEngine = () => {
+			if (!engine) {
+				status.textContent = 'Cargando diccionarios…';
+				engine = import('../scripts/checker-engine').then((m) => {
+					status.textContent = '';
+					return m.check;
+				});
+				engine.catch(() => {
+					engine = null;
+					status.textContent = 'No se pudieron cargar los diccionarios. Recarga la página.';
+				});
+			}
+			return engine;
+		};
+
+		const reset = () => {
+			signal.textContent = '$ CHECK · ESPERANDO';
+			warningEl.textContent = 'Escribe una contraseña para ver cuánto aguantaría.';
+			suggestionsEl.replaceChildren();
+			updateMeter('chk', null);
+		};
+
+		const render = async () => {
+			const value = input.value;
+			if (!value) {
+				reset();
+				return;
+			}
+			try {
+				const checkFn = await loadEngine();
+				// Si el campo ha cambiado mientras cargaba, se comprueba en la siguiente llamada.
+				if (input.value !== value) return;
+				const result = checkFn(value);
+				signal.textContent = `$ CHECK · ${Array.from(value).length} CARACTERES`;
+				warningEl.textContent = result.warning ?? (result.suggestions.length ? 'Se puede mejorar.' : 'Sin problemas evidentes.');
+				suggestionsEl.replaceChildren(
+					...result.suggestions.map((text) => {
+						const li = document.createElement('li');
+						li.textContent = text;
+						return li;
+					}),
+				);
+				updateMeter('chk', result.bits);
+			} catch {
+				// Sin registro: el error podría incluir la contraseña.
+			}
+		};
+
+		input.addEventListener('focus', () => void loadEngine(), { once: true });
+		input.addEventListener('input', () => {
+			window.clearTimeout(timer);
+			timer = window.setTimeout(() => void render(), 150);
+		});
+
+		const setShown = (shown: boolean) => {
+			input.type = shown ? 'text' : 'password';
+			toggle.textContent = shown ? 'Ocultar' : 'Mostrar';
+			toggle.setAttribute('aria-pressed', String(shown));
+		};
+		toggle.addEventListener('click', () => setShown(input.type === 'password'));
+
+		register({
+			hide: () => setShown(false),
+			clear: () => {
+				window.clearTimeout(timer);
+				input.value = '';
+				setShown(false);
+				reset();
+			},
+		});
+	}
+
+	init();
+</script>

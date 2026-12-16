@@ -16,6 +16,9 @@ export default defineConfig({
   vite: {
     build: {
       assetsInlineLimit: 0,
+      // Los diccionarios de zxcvbn (checker-engine) pesan unos 2,5 MB, pero solo se
+      // descargan al usar «Comprobar». No afectan a la carga inicial.
+      chunkSizeWarningLimit: 3000,
     },
   },
   integrations: [tailwind({ applyBaseStyles: false })],

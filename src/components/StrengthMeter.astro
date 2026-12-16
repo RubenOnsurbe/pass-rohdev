@@ -7,17 +7,19 @@ import { GUESSES_PER_SECOND } from '../lib/entropy';
 interface Props {
 	/** Prefijo único: el script busca [data-meter="id"]. */
 	id: string;
+	/** Etiqueta del número de bits: ENTROPÍA (fórmula) o ESTIMACIÓN (zxcvbn). */
+	label?: string;
 }
 
-const { id } = Astro.props;
+const { id, label = 'ENTROPÍA' } = Astro.props;
 // ARIA 1.2 tiene el rol meter, pero los tipos de Astro aún no lo incluyen.
 const meterRole = { role: 'meter' } as Record<string, string>;
 const guesses = new Intl.NumberFormat('es-ES').format(GUESSES_PER_SECOND / 1e6);
 ---
 
-<div data-meter={id} class="mt-6 border-t border-white/10 pt-5">
+<div data-meter={id} data-meter-label={label} class="mt-6 border-t border-white/10 pt-5">
 	<div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-		<p class="signal" data-meter-bits>ENTROPÍA · — BITS</p>
+		<p class="signal" data-meter-bits>{label} · — BITS</p>
 		<p class="font-mono text-xs font-medium uppercase tracking-[0.08em] text-white/60" data-meter-level>—</p>
 	</div>
 	<div

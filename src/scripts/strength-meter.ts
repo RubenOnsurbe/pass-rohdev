@@ -24,12 +24,13 @@ export function updateMeter(id: string, bits: number | null): void {
 	const fill = root.querySelector<HTMLElement>('[data-meter-fill]');
 	const timeEl = root.querySelector<HTMLElement>('[data-meter-time]');
 	if (!bitsEl || !levelEl || !bar || !fill || !timeEl) return;
+	const label = root.dataset.meterLabel ?? 'ENTROPÍA';
 
 	levelEl.classList.remove(...ALL_CLASSES);
 	fill.classList.remove(...ALL_CLASSES);
 
 	if (bits === null) {
-		bitsEl.textContent = 'ENTROPÍA · — BITS';
+		bitsEl.textContent = `${label} · — BITS`;
 		levelEl.textContent = '—';
 		timeEl.textContent = '—';
 		fill.style.clipPath = 'inset(0 100% 0 0 round 9999px)';
@@ -42,7 +43,7 @@ export function updateMeter(id: string, bits: number | null): void {
 	const level = strengthLevel(bits);
 	const percent = Math.max(4, Math.min(100, (bits / FULL_BITS) * 100));
 
-	bitsEl.textContent = `ENTROPÍA · ${rounded} BITS`;
+	bitsEl.textContent = `${label} · ${rounded} BITS`;
 	levelEl.textContent = level;
 	levelEl.classList.add(LEVEL_CLASS[level]);
 	fill.classList.add(LEVEL_CLASS[level]);
