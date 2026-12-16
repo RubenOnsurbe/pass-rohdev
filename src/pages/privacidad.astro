@@ -1,0 +1,50 @@
+---
+import Layout from '../layouts/Layout.astro';
+---
+
+<Layout
+	title="Privacidad · Pass"
+	description="Qué pasa con las contraseñas que generas en Pass: se crean en tu navegador, no se envían, no se guardan y no usamos cookies."
+>
+	<article class="mx-auto w-full max-w-[720px] px-4 py-16 md:px-6 md:py-24">
+		<p class="font-mono text-sm uppercase tracking-[0.08em] text-cyan-500">$ cat privacidad.txt</p>
+		<h1 class="mt-4 text-3xl font-bold md:text-4xl">Privacidad</h1>
+		<p class="mt-4 text-white/80">
+			Pass genera contraseñas, frases de paso y PIN en tu propio navegador. Esto es lo que pasa con ellas.
+		</p>
+
+		<h2 class="mt-12 text-xl font-bold">Las contraseñas se crean en tu navegador</h2>
+		<p class="mt-3 text-white/80">
+			Se generan con crypto.getRandomValues, el generador criptográfico de tu navegador. No se envían a ningún servidor ni a ningún tercero. Lo que escribes en «Comprobar» también se analiza en tu equipo: no consultamos ningún servicio externo, ni siquiera con un fragmento de la contraseña.
+		</p>
+
+		<h2 class="mt-10 text-xl font-bold">No se guarda nada</h2>
+		<p class="mt-3 text-white/80">
+			No usamos cookies, localStorage, sessionStorage ni IndexedDB. Las contraseñas no se escriben en la URL y tampoco guardamos las opciones que eliges. Cuando recargas la página o cierras la pestaña, desaparecen.
+		</p>
+
+		<h2 class="mt-10 text-xl font-bold">Sin registro, sin anuncios, sin seguimiento</h2>
+		<p class="mt-3 text-white/80">
+			No hace falta cuenta. No hay anuncios ni analítica, y la página no carga nada de terceros: las fuentes, las listas de palabras y los diccionarios van incluidos.
+		</p>
+
+		<h2 class="mt-10 text-xl font-bold">Lo que sí puede ocurrir</h2>
+		<p class="mt-3 text-white/80">
+			La página se sirve desde el hosting, que, como cualquier servidor web, puede registrar datos técnicos de la visita, como la dirección IP. Eso no incluye ninguna contraseña.
+		</p>
+		<p class="mt-3 text-white/80">
+			Si copias una contraseña, queda en el portapapeles de tu equipo hasta que copies otra cosa. Los navegadores no permiten borrarlo de forma fiable, así que pégala en tu gestor y copia cualquier otro texto después.
+		</p>
+
+		<h2 class="mt-10 text-xl font-bold">Consejos</h2>
+		<ul class="mt-3 list-disc space-y-2 pl-5 text-white/80">
+			<li>Guarda tus contraseñas en un gestor de contraseñas, no en un documento ni en una nota.</li>
+			<li>Si descargas un lote, guarda el archivo en un sitio seguro y bórralo cuando ya no lo necesites.</li>
+			<li>En un equipo compartido, pulsa «Borrar todo» y cierra la pestaña al terminar.</li>
+		</ul>
+
+		<p class="mt-12 text-sm text-white/60">
+			<a href="/" class="text-cyan-400 hover:underline">Volver al generador</a>
+		</p>
+	</article>
+</Layout>

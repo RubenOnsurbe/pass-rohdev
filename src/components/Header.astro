@@ -8,6 +8,8 @@ const sectionLinks = [
 	{ href: '#comprobar', section: 'comprobar', label: 'Comprobar' },
 	{ href: '#faq', section: 'faq', label: 'FAQ' },
 ];
+// Fuera de la portada, los enlaces de sección llevan a /#sección.
+const base = Astro.url.pathname === '/' ? '' : '/';
 const navClass =
 	'nav-link px-3 py-2 text-sm font-medium text-white/80 hover:text-cyan-400 transition relative';
 ---
@@ -40,7 +42,7 @@ const navClass =
 		<nav id="menu" class="hidden md:flex w-full md:w-auto flex-col md:flex-row gap-1 md:gap-1">
 			{
 				sectionLinks.map((link) => (
-					<a href={link.href} data-section={link.section} class={navClass}>{link.label}</a>
+					<a href={base + link.href} data-section={link.section} class={navClass}>{link.label}</a>
 				))
 			}
 		</nav>

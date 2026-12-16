@@ -6,6 +6,37 @@ import PinGenerator from '../components/PinGenerator.astro';
 import StrengthChecker from '../components/StrengthChecker.astro';
 import BatchGenerator from '../components/BatchGenerator.astro';
 import QuickPresets from '../components/QuickPresets.astro';
+import Faq from '../components/Faq.astro';
+
+const howItWorks = [
+	{
+		title: 'Aleatoriedad criptográfica',
+		text: 'Tu navegador elige cada carácter con crypto.getRandomValues, su generador seguro. Sin generadores previsibles, sin semillas propias y sin sesgos: cada carácter tiene la misma probabilidad de salir.',
+	},
+	{
+		title: 'Entropía',
+		text: 'Medimos la fortaleza en bits: longitud × log2 del número de caracteres posibles. Cada bit más duplica los intentos que necesita un atacante. El medidor también calcula cuánto tardaría.',
+	},
+	{
+		title: 'La longitud manda',
+		text: 'Pasar de 12 a 16 caracteres suma más seguridad que añadir símbolos. Con 20 caracteres de letras y números ya tienes más de 110 bits. Los símbolos ayudan, pero alargar ayuda más.',
+	},
+];
+
+const tips = [
+	{
+		title: 'Usa un gestor de contraseñas',
+		text: 'Recuerda una sola frase de paso fuerte y deja que el gestor guarde el resto. Así puedes usar contraseñas largas sin memorizarlas.',
+	},
+	{
+		title: 'Una contraseña distinta por servicio',
+		text: 'Si una web sufre una filtración, las demás cuentas siguen a salvo. Repetir contraseñas es lo que aprovechan la mayoría de los ataques.',
+	},
+	{
+		title: 'Activa la verificación en dos pasos',
+		text: 'Con un código de una app o una llave de seguridad, una contraseña robada no basta para entrar. Actívala al menos en el correo y en el banco.',
+	},
+];
 
 const sectionClass = 'mx-auto w-full max-w-[1120px] scroll-mt-24 px-4 py-16 md:px-6 md:py-24';
 const eyebrowClass = 'font-mono text-sm uppercase tracking-[0.08em] text-cyan-500';
@@ -64,5 +95,42 @@ const h2Class = 'mt-4 text-3xl font-bold md:text-4xl';
 			Hasta 50 contraseñas de golpe, por ejemplo para dar de alta a varios usuarios.
 		</p>
 		<BatchGenerator />
+	</section>
+
+	<section id="como-funciona" aria-labelledby="how-heading" class={sectionClass}>
+		<p class={eyebrowClass}>$ man pass</p>
+		<h2 id="how-heading" class={h2Class}>Cómo funciona</h2>
+		<ol class="mt-12 grid gap-8 md:grid-cols-3">
+			{
+				howItWorks.map((step, index) => (
+					<li class="rounded-2xl border border-white/10 bg-white/5 p-6">
+						<p class="font-mono text-sm text-cyan-400">{String(index + 1).padStart(2, '0')}</p>
+						<h3 class="mt-3 text-lg font-bold">{step.title}</h3>
+						<p class="mt-2 text-white/80">{step.text}</p>
+					</li>
+				))
+			}
+		</ol>
+	</section>
+
+	<section id="consejos" aria-labelledby="tips-heading" class={sectionClass}>
+		<p class={eyebrowClass}>$ pass --tips</p>
+		<h2 id="tips-heading" class={h2Class}>Consejos</h2>
+		<ul class="mt-12 grid gap-8 md:grid-cols-3">
+			{
+				tips.map((tip) => (
+					<li class="rounded-2xl border border-white/10 bg-white/5 p-6">
+						<h3 class="text-lg font-bold">{tip.title}</h3>
+						<p class="mt-2 text-white/80">{tip.text}</p>
+					</li>
+				))
+			}
+		</ul>
+	</section>
+
+	<section id="faq" aria-labelledby="faq-heading" class="mx-auto w-full max-w-[1120px] scroll-mt-24 px-4 pb-24 md:px-6">
+		<p class={eyebrowClass}>$ help --faq</p>
+		<h2 id="faq-heading" class={h2Class}>Preguntas frecuentes</h2>
+		<Faq />
 	</section>
 </Layout>

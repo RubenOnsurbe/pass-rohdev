@@ -1,0 +1,44 @@
+---
+// Preguntas frecuentes, con el mismo marcado que el FAQ de wifi.rohdev.es.
+const faq = [
+	{
+		question: '¿Es seguro generar contraseñas en una web?',
+		answer:
+			'Aquí sí, porque la web no genera nada en un servidor: tu navegador las crea con su generador criptográfico (crypto.getRandomValues), el mismo que usan los gestores de contraseñas. No se envían a ningún sitio. Puedes comprobarlo: después de cargar la página, desconecta internet y verás que sigue funcionando.',
+	},
+	{
+		question: '¿Guardáis algo?',
+		answer:
+			'No. No hay cuentas, ni cookies, ni almacenamiento en el navegador, y las contraseñas no aparecen en la dirección de la página. Ni siquiera recordamos las opciones que eliges. Al cerrar la pestaña, todo desaparece.',
+	},
+	{
+		question: '¿Qué es la entropía?',
+		answer:
+			'Mide cuántas contraseñas distintas podrían haber salido con las mismas opciones, en bits. Cada bit más duplica el trabajo de quien intente adivinarla. Por debajo de 40 bits es débil; a partir de 80, muy fuerte.',
+	},
+	{
+		question: '¿Mejor contraseña o frase de paso?',
+		answer:
+			'Las dos son seguras si son largas y aleatorias. La contraseña aleatoria da más seguridad por carácter y es ideal si la guardas en un gestor. La frase de paso es más fácil de recordar y de teclear: úsala para lo que tengas que escribir de memoria, como la contraseña del propio gestor o la del ordenador.',
+	},
+	{
+		question: '¿Cada cuánto debo cambiarla?',
+		answer:
+			'Solo cuando haya motivo: si el servicio sufre una filtración, si la has compartido o si sospechas que alguien la conoce. Cambiar por calendario lleva a contraseñas más previsibles. Lo importante es que sea larga, aleatoria y distinta en cada sitio.',
+	},
+];
+---
+
+<div class="mt-10 divide-y divide-white/10 border-y border-white/10">
+	{
+		faq.map((item) => (
+			<details class="group py-5">
+				<summary class="flex cursor-pointer list-none items-center justify-between gap-4 font-medium text-white hover:text-cyan-400">
+					{item.question}
+					<span aria-hidden="true" class="font-mono text-cyan-400 transition group-open:rotate-45">+</span>
+				</summary>
+				<p class="mt-3 max-w-prose text-white/80">{item.answer}</p>
+			</details>
+		))
+	}
+</div>
