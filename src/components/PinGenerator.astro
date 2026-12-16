@@ -1,0 +1,88 @@
+---
+// Generador de PIN. La lógica está en src/lib/pin.ts.
+import RangeField from './RangeField.astro';
+import ResultPanel from './ResultPanel.astro';
+import { DEFAULT_DIGITS, MAX_DIGITS, MIN_DIGITS } from '../lib/pin';
+---
+
+<div class="mt-10 grid gap-12 md:grid-cols-2 md:items-start">
+	<form id="pin-form" class="space-y-6" novalidate autocomplete="off">
+		<RangeField id="pin-digits" label="Dígitos" unit="dígitos" min={MIN_DIGITS} max={MAX_DIGITS} value={DEFAULT_DIGITS} />
+
+		<label class="flex items-center gap-3 text-sm text-white/80">
+			<input id="pin-avoid" type="checkbox" checked aria-describedby="pin-avoid-help" class="h-4 w-4 accent-cyan-500" />
+			Evitar secuencias y repeticiones obvias
+		</label>
+		<p id="pin-avoid-help" class="-mt-4 pl-7 text-sm text-white/60">
+			Como <span class="font-mono">1234</span>, <span class="font-mono">0000</span> o <span class="font-mono">1212</span>.
+			Son los primeros que se prueban.
+		</p>
+
+		<p class="text-sm text-white/80">
+			Un PIN solo es seguro si el sistema bloquea tras unos pocos intentos fallidos, como la tarjeta del banco o el móvil.
+			Para todo lo demás, usa una contraseña o una frase de paso.
+		</p>
+	</form>
+
+	<ResultPanel prefix="pin" title="PIN generado" signal="$ PIN · PREPARANDO" />
+</div>
+
+<script>
+	import { DEFAULT_PIN_OPTIONS, MAX_DIGITS, MIN_DIGITS, countWeakPins, generatePin, type PinOptions } from '../lib/pin';
+	import { pinEntropy } from '../lib/entropy';
+	import { hasSecureRandom } from '../lib/random';
+	import { createResultPanel, NO_SECURE_RANDOM } from '../scripts/result-panel';
+	import { bindRange } from '../scripts/range';
+
+	function init(): void {
+		const form = document.getElementById('pin-form') as HTMLFormElement | null;
+		const avoidInput = document.getElementById('pin-avoid') as HTMLInputElement | null;
+		const panel = createResultPanel('pin', {
+			colorize: false,
+			clearedSignal: '$ PIN · BORRADO',
+			announcement: 'PIN generado',
+		});
+		if (!form || !avoidInput || !panel) return;
+
+		form.addEventListener('submit', (event) => event.preventDefault());
+
+		if (!hasSecureRandom()) {
+			panel.disable(NO_SECURE_RANDOM);
+			return;
+		}
+
+		const options: PinOptions = { ...DEFAULT_PIN_OPTIONS };
+
+		const generate = () => {
+			try {
+				const pin = generatePin(options);
+				const bits = pinEntropy(options.digits, options.avoidPatterns ? countWeakPins(options.digits) : 0);
+				panel.show(pin, bits, `$ PIN · ${options.digits} DÍGITOS`);
+			} catch {
+				panel.fail('No se pudo generar el PIN. Revisa las opciones.', '$ PIN · ERROR');
+			}
+		};
+
+		const digits = bindRange('pin-digits', MIN_DIGITS, MAX_DIGITS, DEFAULT_PIN_OPTIONS.digits, (value) => {
+			options.digits = value;
+			generate();
+		});
+		avoidInput.addEventListener('change', () => {
+			options.avoidPatterns = avoidInput.checked;
+			generate();
+		});
+		panel.onRegenerate(generate);
+
+		// Ajuste rápido «PIN»: 6 dígitos.
+		document.addEventListener('pass:pin-digits', (event) => {
+			const value = (event as CustomEvent<number>).detail;
+			options.digits = value;
+			digits?.set(value);
+			generate();
+		});
+
+		generate();
+	}
+
+	init();
+</script>

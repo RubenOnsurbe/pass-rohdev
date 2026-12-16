@@ -1,0 +1,182 @@
+---
+// Generador de frase de paso. Las listas de palabras (src/data/wordlists) se cargan
+// con importación dinámica cuando la sección se acerca a la pantalla.
+import RangeField from './RangeField.astro';
+import ResultPanel from './ResultPanel.astro';
+import { DEFAULT_WORDS, MAX_WORDS, MIN_WORDS } from '../lib/passphrase';
+
+const separators = [
+	{ value: '-', label: '-', name: 'Guion' },
+	{ value: '.', label: '.', name: 'Punto' },
+	{ value: '_', label: '_', name: 'Guion bajo' },
+	{ value: ' ', label: 'espacio', name: 'Espacio' },
+];
+---
+
+<div class="mt-10 grid gap-12 md:grid-cols-2 md:items-start">
+	<form id="pp-form" class="space-y-6" novalidate autocomplete="off">
+		<RangeField id="pp-words" label="Palabras" unit="palabras" min={MIN_WORDS} max={MAX_WORDS} value={DEFAULT_WORDS} />
+
+		<div>
+			<p id="pp-lang-label" class="field-label">Idioma de las palabras</p>
+			<div role="group" aria-labelledby="pp-lang-label" class="mt-2 grid grid-cols-2 gap-2">
+				<button type="button" data-lang="es" aria-pressed="true" class="segment">Español</button>
+				<button type="button" data-lang="en" aria-pressed="false" class="segment" lang="en">English</button>
+			</div>
+		</div>
+
+		<div>
+			<p id="pp-sep-label" class="field-label">Separador</p>
+			<div role="group" aria-labelledby="pp-sep-label" class="mt-2 grid grid-cols-4 gap-2">
+				{
+					separators.map((s, i) => (
+						<button
+							type="button"
+							data-separator={s.value}
+							aria-pressed={i === 0 ? 'true' : 'false'}
+							aria-label={s.name}
+							class="segment font-mono"
+						>
+							{s.label}
+						</button>
+					))
+				}
+			</div>
+		</div>
+
+		<div class="space-y-3">
+			<label class="flex items-center gap-3 text-sm text-white/80">
+				<input id="pp-capitalize" type="checkbox" checked class="h-4 w-4 accent-cyan-500" />
+				Primera letra de cada palabra en mayúscula
+			</label>
+			<label class="flex items-center gap-3 text-sm text-white/80">
+				<input id="pp-number" type="checkbox" class="h-4 w-4 accent-cyan-500" />
+				Añadir un número (de 0 a 99)
+			</label>
+		</div>
+	</form>
+
+	<ResultPanel prefix="pp" title="Frase de paso generada" signal="$ FRASE · CARGANDO LISTA" />
+</div>
+
+<script>
+	import {
+		DEFAULT_PASSPHRASE_OPTIONS,
+		MAX_WORDS,
+		MIN_WORDS,
+		NUMBER_SPACE,
+		generatePassphrase,
+		parseWordlist,
+		type PassphraseOptions,
+		type Separator,
+	} from '../lib/passphrase';
+	import { passphraseEntropy } from '../lib/entropy';
+	import { hasSecureRandom } from '../lib/random';
+	import { createResultPanel, NO_SECURE_RANDOM } from '../scripts/result-panel';
+	import { bindRange } from '../scripts/range';
+
+	type Lang = 'es' | 'en';
+
+	// Vite separa cada lista en su propio archivo; solo se descarga la que se usa.
+	const loaders: Record<Lang, () => Promise<{ default: string }>> = {
+		es: () => import('../data/wordlists/es.txt?raw'),
+		en: () => import('../data/wordlists/en.txt?raw'),
+	};
+
+	function init(): void {
+		const form = document.getElementById('pp-form') as HTMLFormElement | null;
+		const section = document.getElementById('frase');
+		const capitalizeInput = document.getElementById('pp-capitalize') as HTMLInputElement | null;
+		const numberInput = document.getElementById('pp-number') as HTMLInputElement | null;
+		const langButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-lang]'));
+		const sepButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-separator]'));
+		const panel = createResultPanel('pp', {
+			colorize: true,
+			clearedSignal: '$ FRASE · BORRADA',
+			announcement: 'Frase de paso generada',
+		});
+		if (!form || !section || !capitalizeInput || !numberInput || !panel) return;
+
+		form.addEventListener('submit', (event) => event.preventDefault());
+
+		if (!hasSecureRandom()) {
+			panel.disable(NO_SECURE_RANDOM);
+			return;
+		}
+
+		const options: PassphraseOptions = { ...DEFAULT_PASSPHRASE_OPTIONS };
+		const lists: Partial<Record<Lang, string[]>> = {};
+		let lang: Lang = 'es';
+		let started = false;
+
+		const generate = async () => {
+			started = true;
+			try {
+				const wanted = lang;
+				if (!lists[wanted]) lists[wanted] = parseWordlist((await loaders[wanted]()).default);
+				// Si el idioma ha cambiado mientras cargaba, genera la siguiente llamada.
+				if (wanted !== lang) return;
+				const list = lists[wanted] ?? [];
+				const phrase = generatePassphrase(list, options);
+				const bits = passphraseEntropy(options.words, list.length, options.addNumber ? NUMBER_SPACE : 0);
+				panel.show(phrase, bits, `$ FRASE · ${options.words} PALABRAS · LISTA DE ${list.length}`);
+			} catch {
+				panel.fail('No se pudo generar la frase de paso. Recarga la página y prueba de nuevo.', '$ FRASE · ERROR');
+			}
+		};
+
+		const words = bindRange('pp-words', MIN_WORDS, MAX_WORDS, DEFAULT_PASSPHRASE_OPTIONS.words, (value) => {
+			options.words = value;
+			void generate();
+		});
+
+		const setPressed = (buttons: HTMLButtonElement[], match: (b: HTMLButtonElement) => boolean) =>
+			buttons.forEach((b) => b.setAttribute('aria-pressed', String(match(b))));
+
+		langButtons.forEach((button) =>
+			button.addEventListener('click', () => {
+				lang = button.dataset.lang === 'en' ? 'en' : 'es';
+				setPressed(langButtons, (b) => b.dataset.lang === lang);
+				void generate();
+			}),
+		);
+		sepButtons.forEach((button) =>
+			button.addEventListener('click', () => {
+				options.separator = (button.dataset.separator ?? '-') as Separator;
+				setPressed(sepButtons, (b) => b === button);
+				void generate();
+			}),
+		);
+		capitalizeInput.addEventListener('change', () => {
+			options.capitalize = capitalizeInput.checked;
+			void generate();
+		});
+		numberInput.addEventListener('change', () => {
+			options.addNumber = numberInput.checked;
+			void generate();
+		});
+		panel.onRegenerate(() => void generate());
+
+		// Ajuste rápido «Fácil de dictar»: frase de 4 palabras.
+		document.addEventListener('pass:passphrase-words', (event) => {
+			const value = (event as CustomEvent<number>).detail;
+			options.words = value;
+			words?.set(value);
+			void generate();
+		});
+
+		// Carga la lista cuando la sección se acerca a la pantalla, no al abrir la página.
+		const observer = new IntersectionObserver(
+			(entries) => {
+				if (entries.some((e) => e.isIntersecting)) {
+					observer.disconnect();
+					if (!started) void generate();
+				}
+			},
+			{ rootMargin: '400px 0px' },
+		);
+		observer.observe(section);
+	}
+
+	init();
+</script>

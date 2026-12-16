@@ -1,14 +1,20 @@
 ---
 import Layout from '../layouts/Layout.astro';
 import PasswordGenerator from '../components/PasswordGenerator.astro';
+import PassphraseGenerator from '../components/PassphraseGenerator.astro';
+import PinGenerator from '../components/PinGenerator.astro';
+
+const sectionClass = 'mx-auto w-full max-w-[1120px] scroll-mt-24 px-4 py-16 md:px-6 md:py-24';
+const eyebrowClass = 'font-mono text-sm uppercase tracking-[0.08em] text-cyan-500';
+const h2Class = 'mt-4 text-3xl font-bold md:text-4xl';
 ---
 
 <Layout
 	title="Pass · Generador de contraseñas seguras"
 	description="Genera contraseñas, frases de paso y PIN seguros, y comprueba la fortaleza de los tuyos. Todo ocurre en tu navegador."
 >
-	<section id="generador" class="mx-auto w-full max-w-[1120px] scroll-mt-24 px-4 py-16 md:px-6 md:py-24">
-		<p class="font-mono text-sm uppercase tracking-[0.08em] text-cyan-500">$ pass --generate</p>
+	<section id="generador" class={sectionClass}>
+		<p class={eyebrowClass}>$ pass --generate</p>
 		<h1 class="mt-4 max-w-3xl text-4xl font-bold leading-tight md:text-5xl">
 			Contraseñas seguras, al momento
 		</h1>
@@ -20,5 +26,21 @@ import PasswordGenerator from '../components/PasswordGenerator.astro';
 		</p>
 
 		<PasswordGenerator />
+	</section>
+
+	<section id="frase" aria-labelledby="frase-heading" class={sectionClass}>
+		<p class={eyebrowClass}>$ pass --phrase</p>
+		<h2 id="frase-heading" class={h2Class}>Frase de paso</h2>
+		<p class="mt-4 max-w-prose text-white/80">
+			Varias palabras al azar. Es fácil de recordar y de dictar, y con cinco palabras ya es muy difícil de adivinar.
+		</p>
+		<PassphraseGenerator />
+	</section>
+
+	<section id="pin" aria-labelledby="pin-heading" class={sectionClass}>
+		<p class={eyebrowClass}>$ pass --pin</p>
+		<h2 id="pin-heading" class={h2Class}>PIN</h2>
+		<p class="mt-4 max-w-prose text-white/80">Un código numérico para tarjetas, móviles y cerraduras.</p>
+		<PinGenerator />
 	</section>
 </Layout>

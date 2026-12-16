@@ -1,0 +1,42 @@
+---
+// Deslizador y campo numérico sincronizados. Lo conecta bindRange() de src/scripts/range.ts.
+interface Props {
+	/** Prefijo de los id: {id} (número) y {id}-range (deslizador). */
+	id: string;
+	label: string;
+	unit: string;
+	min: number;
+	max: number;
+	value: number;
+}
+
+const { id, label, unit, min, max, value } = Astro.props;
+---
+
+<div>
+	<div class="flex items-center justify-between gap-4">
+		<label for={`${id}-range`} class="field-label">{label}</label>
+		<input
+			id={id}
+			type="number"
+			inputmode="numeric"
+			min={min}
+			max={max}
+			value={value}
+			aria-label={`${label} en ${unit}`}
+			aria-describedby={`${id}-help`}
+			autocomplete="off"
+			class="field w-24 px-3 py-2 text-center font-mono"
+		/>
+	</div>
+	<input
+		id={`${id}-range`}
+		type="range"
+		min={min}
+		max={max}
+		value={value}
+		aria-describedby={`${id}-help`}
+		class="mt-3 w-full accent-cyan-500"
+	/>
+	<p id={`${id}-help`} class="mt-1 text-sm text-white/60">De {min} a {max} {unit}.</p>
+</div>
