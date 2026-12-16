@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://pass.rohdev.es/sitemap.xml
